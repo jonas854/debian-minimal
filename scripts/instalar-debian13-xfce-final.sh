@@ -275,8 +275,15 @@ else
 fi
 
 if [[ -x /bin/zsh ]]; then
-    if [[ "$(getent passwd "$USER" | cut -d: -f7)" != "/bin/zsh" ]]; then
-        chsh -s /bin/zsh "$USER"
+    ZSH_PATH=$(getent passwd "$USER" | cut -d: -f7)
+    if [[ "$ZSH_PATH" != "/bin/zsh" ]]; then
+        # Tenta mudar o shell; em ambientes nao interativos (curl|bash) o PAM pode bloquear.
+        # Nesse caso, apenas avisa o usuario para mudar manualmente no proximo login.
+        if chsh -s /bin/zsh "$USER" 2>/dev/null; then
+            sucesso "Shell padrao alterado para /bin/zsh."
+        else
+            aviso "Nao foi possivel alterar o shell automaticamente (PAM/auth). Mude para /bin/zsh apos o login."
+        fi
     fi
 else
     erro "Zsh foi instalado, mas /bin/zsh nao foi encontrado."
