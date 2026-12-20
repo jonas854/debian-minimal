@@ -130,8 +130,11 @@ if ! grep -qE '^VERSION_CODENAME=trixie$' /etc/os-release; then
     exit 1
 fi
 
-sudo -v
-sucesso "Sistema compativel. Usuario: $USER"
+if [[ -t 1 ]]; then
+    sudo -v || aviso "Nao foi possivel atualizar credenciais sudo (ambiente nao interativo). Continuando..."
+else
+    aviso "Ambiente nao interativo detectado; pulando atualizacao de credenciais sudo."
+fi
 
 # Os assets do repositorio sao obrigatorios (temas, icones, wallpaper, painel).
 for asset in \
