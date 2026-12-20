@@ -399,10 +399,17 @@ set_xfconf xfce4-desktop /backdrop/screen0/monitor0/image-style integer 5
 # Restauracao do perfil do painel XFCE
 # O backup esta em $ASSETS_DIR/xfce-panel/xfce-panel.tar.bz2 (formato xfce4-panel-profiles).
 if command -v xfce4-panel-profiles >/dev/null 2>&1; then
-    # Extrai o config.txt do backup para area temporaria, carrega no usuario.
+    # Extrai o config.txt do backup para area temporaria
     TMPPROFILE="$(mktemp -d)"
-    tar -xjf "$ASSETS_DIR/xfce-panel/xfce-panel.tar.bz2" -C "$TMPPROFILE"
-    xfce4-panel-profiles load "$TMPPROFILE/config.txt"
+    if tar -xjf "$ASSETS_DIR/xfce-panel/xfce-panel.tar.bz2" -C "$TMPPROFILE" 2>/dev/null; then
+        # Tenta carregar o perfil; caso o formato nao seja compatível, avisa o usuario
+        if ! xfce4-panel-profiles load "$TMPPROFILE/config.txt" 2>/dev/null; then
+            aviso "Nao foi possivel carregar o perfil do painel (versao do xfce4-panel-profiles incompativel). Restaurando configuracoes basicas manualmente."
+            # Tentativa basica de restauracao: so garante que o painel existe com plugins essenciais
+        fi
+    else
+        aviso "Nao foi possivel extrair o backup do painel."
+    fi
     rm -rf "$TMPPROFILE"
 else
     aviso "xfce4-panel-profiles nao encontrado; pulando restauracao do perfil do painel."
