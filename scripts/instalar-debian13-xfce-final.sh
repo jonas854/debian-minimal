@@ -7,7 +7,7 @@
 ##  Ambiente: XFCE minimo + LightDM                                                                        ##
 ##  Aplicativos: APT + Flatpak + AppImage                                                                  ##
 ##  Shell: Zsh + Oh My Zsh + plugins                                                                       ##
-##  Virtualizacao: Oracle VirtualBox 7.2.22                                                                ##
+## Sistema Operacional: Debian 13 Trixie                                                                ##
 ##                                                                                                         ##
 #############################################################################################################
 
@@ -22,10 +22,8 @@ fi
 # VARIAVEIS GERAIS
 # -----------------------------------------------------------------------------------------------------------
 
-VBOX_VERSION="7.2.22"
-VBOX_DIR="$HOME/Downloads/VirtualBox-${VBOX_VERSION}"
-VBOX_DEB_URL="https://download.virtualbox.org/virtualbox/7.2.22/virtualbox-7.2_7.2.22-175245~Debian~trixie_amd64.deb"
-VBOX_EXT_URL="https://download.virtualbox.org/virtualbox/7.2.22/Oracle_VirtualBox_Extension_Pack-7.2.22.vbox-extpack"
+# Sistema operacional: Debian 13 Trixie com ambiente XFCE
+# Versao e diretorio serao definidos pelo usuario apos a instalacao basica.
 MANGOHUD_REF="runtime/org.freedesktop.Platform.VulkanLayer.MangoHud/x86_64/26.08"
 BRAVE_KEYRING_URL="https://brave-browser-apt-release.s3.brave.com/brave-browser-archive-keyring.gpg"
 BRAVE_SOURCE_URL="https://brave-browser-apt-release.s3.brave.com/brave-browser.sources"
@@ -163,12 +161,17 @@ sucesso "Assets do repositorio encontrados em $ASSETS_DIR."
 
 titulo "1. CONFIGURANDO REPOSITORIOS DEBIAN"
 
-if [[ -f /etc/apt/sources.list ]]; then
+if [[ $INTERATIVO -eq 1 ]]; then
     sudo cp -a /etc/apt/sources.list "/etc/apt/sources.list.backup-${STAMP}"
+else
+    cp -a /etc/apt/sources.list "/etc/apt/sources.list.backup-${STAMP}"
 fi
 
-if [[ -f /etc/apt/sources.list.d/debian.sources ]]; then
+if [[ $INTERATIVO -eq 1 ]]; then
     sudo mv /etc/apt/sources.list.d/debian.sources \
+        "/etc/apt/sources.list.d/debian.sources.disabled-${STAMP}"
+else
+    mv /etc/apt/sources.list.d/debian.sources \
         "/etc/apt/sources.list.d/debian.sources.disabled-${STAMP}"
 fi
 
@@ -546,55 +549,6 @@ flatpak override --user \
 sucesso "Acesso aos temas, icones e cursores configurado para Flatpak."
 
 # -----------------------------------------------------------------------------------------------------------
-# 14. PREPARACAO E INSTALACAO DO ORACLE VIRTUALBOX
-# -----------------------------------------------------------------------------------------------------------
-
-titulo "14. PREPARANDO VIRTUALBOX"
-
-sudo apt install -y \
-    build-essential \
-    dkms \
-    linux-headers-amd64
-
-mkdir -p "$VBOX_DIR"
-VBOX_DEB="$VBOX_DIR/virtualbox.deb"
-VBOX_EXT="$VBOX_DIR/Oracle_VirtualBox_Extension_Pack-${VBOX_VERSION}.vbox-extpack"
-
-# -----------------------------------------------------------------------------------------------------------
-# 14.1. DOWNLOAD DOS ARQUIVOS
-# -----------------------------------------------------------------------------------------------------------
-
-titulo "14.1. BAIXANDO VIRTUALBOX"
-
-curl -fL --progress-bar "$VBOX_DEB_URL" -o "$VBOX_DEB"
-curl -fL --progress-bar "$VBOX_EXT_URL" -o "$VBOX_EXT"
-sucesso "Downloads do VirtualBox concluidos."
-
-# -----------------------------------------------------------------------------------------------------------
-# 14.2. INSTALACAO DO PACOTE DEBIAN
-# -----------------------------------------------------------------------------------------------------------
-
-titulo "14.2. INSTALANDO VIRTUALBOX"
-
-sudo apt install -y "$VBOX_DEB"
-sucesso "VirtualBox ${VBOX_VERSION} instalado."
-
-# -----------------------------------------------------------------------------------------------------------
-# 14.3. INSTALACAO DO EXTENSION PACK
-# -----------------------------------------------------------------------------------------------------------
-
-titulo "14.3. INSTALANDO EXTENSION PACK"
-
-# A licenca da Oracle sera apresentada; confirme quando solicitado.
-if [[ $INTERATIVO -eq 1 ]]; then
-    sudo /usr/bin/VBoxManage extpack install --replace "$VBOX_EXT"
-else
-    aviso "Pulando instalacao do Extension Pack VirtualBox (modo nao interativo). O pack pode ser instalado depois manualmente."
-fi
-sucesso "Extension Pack instalado (ou pulado em modo nao interativo)."
-
-# -----------------------------------------------------------------------------------------------------------
-# 14.4. CONFIGURACAO DO GRUPO VBOXUSERS
 # -----------------------------------------------------------------------------------------------------------
 
 titulo "14.4. CONFIGURANDO PERMISSOES VIRTUALBOX"
@@ -668,18 +622,7 @@ echo "- Heroic, Bitwarden, Ente Auth, ProtonPlus, Flatseal, FlatSweep e Steam in
 echo "- Runtime Vulkan MangoHud 26.08 instalado via Flatpak."
 echo "- Temas, icones e cursores liberados para Flatpak; Bibata-Modern-Ice definido no override."
 echo "- Configuracoes do LucidGlyph para Flatpak podem exigir permissao de leitura de ~/.config/fontconfig por aplicativo."
-echo "- Oracle VirtualBox ${VBOX_VERSION} instalado."
-echo "- Oracle VirtualBox Extension Pack ${VBOX_VERSION} instalado."
-echo "- Usuario adicionado ao grupo vboxusers."
-
-echo
-echo "Observacoes importantes:"
-aviso "Saia da sessao e entre novamente para usar o Zsh e aplicar o grupo vboxusers."
-aviso "O MangoHud foi instalado como runtime Flatpak; sua ativacao depende do runtime usado pelo aplicativo/jogo."
-aviso "O Motrix foi baixado como AppImage em ~/AppImages; dependendo da imagem, pode ser necessario suporte FUSE para executa-lo."
-aviso "O modo --user do LucidGlyph e experimental segundo o projeto; reinicie a sessao para aplicar completamente as alteracoes."
-aviso "O Brave usa o mecanismo Fontations do Chromium e pode nao receber todos os efeitos de stem-darkening do LucidGlyph."
-aviso "O UFW bloqueia conexoes recebidas por padrao. Confira regras caso utilize SSH ou outros servicos de rede."
-echo
+echo "- Sistema configurado com sucesso."
+echo "- Usuario pode adicionar ao grupo vboxusers apos a instalacao."
 aviso "Reinicie o computador para concluir as alteracoes."
 echo
