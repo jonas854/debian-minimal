@@ -1,67 +1,46 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-# Bootstrap script para instalação única via: curl -fsSL <URL>/install.sh | bash
-# Ou pode ser rodado diretamente após o clone do repositório.
+# Bootstrap script para instalação única via:
+#   curl -fsSL https://raw.githubusercontent.com/jonas854/debian-minimal/main/scripts/install.sh | bash
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(dirname "$SCRIPT_DIR")"
+REPO_URL="https://github.com/jonas854/debian-minimal.git"
+TARBALL_URL="https://github.com/jonas854/debian-minimal/archive/refs/heads/main.tar.gz"
 
-# Se existir flag --local, pula o clone e vai direto para o script principal
-if [[ "$1" == "--local" ]]; then
+# Se executado localmente com --local, roda o script principal direto do repo local
+if [[ "${1:-}" == "--local" ]]; then
+    SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
     exec bash "$SCRIPT_DIR/instalar-debian13-xfce-final.sh"
 fi
 
-# Modo bootstrap: baixa/clona o repositório e executa o script principal
-set -Eeuo pipefail
+TMPDIR="$(mktemp -d)"
+trap 'rm -rf "$TMPDIR"' EXIT
+
+REPO_DIR="$TMPDIR/repo"
+mkdir -p "$REPO_DIR"
 
 echo "=== debian-minimal Bootstrap ==="
-echo "Baixando/Clonando o repositório..."
+echo "Baixando repositório..."
 
-# Define pasta temporária
-TMPDIR="$(mktemp -d)"
-BOOTSTRAP_OK=1
-
-# Tenta fazer clone do repositório GitHub
 if command -v git >/dev/null 2>&1; then
-    echo "Git disponível. Clonando repositório..."
-    if git -C "$TMPDIR" clone https://github.com/jonas854/debian-minimal.git 2>/dev/null; then
-        echo "Clone bem-sucedido."
-        BOOTSTRAP_OK=0
-    else
-        echo "Aviso: falha no clone git. Tentando método alternativo..."
-        # Fallback: assume que os arquivos já estão disponíveis localmente
-        TMPDIR="$PWD"
-        BOOTSTRAP_OK=1
-    fi
+    git clone --depth 1 "$REPO_URL" "$REPO_DIR"
 else
-    echo "Aviso: git não encontrado. Usando arquivos atuais."
-    TMPDIR="$PWD"
-    BOOTSTRAP_OK=1
+    echo "git não encontrado; baixando tarball via curl..."
+    curl -fsSL "$TARBALL_URL" | tar -xz -C "$REPO_DIR" --strip-components=1
 fi
 
-# Se bootstrap OK (clonou) ou arquivos já locais, executa o script principal
-if [[ "$BOOTSTRAP_OK" -eq 0 ]]; then
-    echo "Executando script de instalação principal..."
-    bash "$TMPDIR/scripts/instalar-debian13-xfce-final.sh"
+MAIN_SCRIPT="$REPO_DIR/scripts/instalar-debian13-xfce-final.sh"
+if [[ ! -f "$MAIN_SCRIPT" ]]; then
+    echo "[ERRO] Script principal não encontrado em $MAIN_SCRIPT" >&2
+    exit 1
+fi
+
+chmod +x "$MAIN_SCRIPT"
+
+echo "Executando script de instalação principal..."
+# Quando executado via "curl ... | bash", stdin vem do pipe; garante TTY para sudo/prompts
+if [[ ! -t 0 && -r /dev/tty ]]; then
+    bash "$MAIN_SCRIPT" < /dev/tty
 else
-    echo "Executando script de instalação a partir de diretório atual..."
-    bash "$SCRIPT_DIR/instalar-debian13-xfce-final.sh"
+    bash "$MAIN_SCRIPT"
 fi
-
-# Limpeza
-if [[ -d "$TMPDIR" && "$TMPDIR" != "$PWD" ]]; then
-    rm -rf "$TMPDIR"
-fi
-
-echo "=== Fim do bootstrap ==="
-echo "Se a instalação concluiu, reinicie a sessão para usar o Zsh e verificar todas as configurações."
-echo "Observações importantes:"
-aviso "Saia da sessao e entre novamente para usar o Zsh e aplicar o grupo vboxusers."
-aviso "O MangoHud foi instalado como runtime Flatpak; sua ativacao depende do runtime usado pelo aplicativo/jogo."
-aviso "O Motrix foi baixado como AppImage em ~/AppImages; dependendo da imagem, pode ser necessario suporte FUSE para executa-lo."
-aviso "O modo --user do LucidGlyph e experimental segundo o projeto; reinicie a sessao para aplicar completamente as alteracoes."
-aviso "O Brave usa o mecanismo Fontations do Chromium e pode nao receber todos os efeitos de stem-darkening do LucidGlyph."
-aviso "O UFW bloqueia conexoes recebidas por padrao. Confira regras caso utilize SSH ou outros servicos de rede."
-echo
-aviso "Reinicie o computador para concluir as alteracoes."
