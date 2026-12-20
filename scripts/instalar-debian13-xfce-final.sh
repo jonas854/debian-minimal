@@ -13,6 +13,11 @@
 
 set -Eeuo pipefail
 
+INTERATIVO=1
+if [[ ! -t 1 ]]; then
+    INTERATIVO=0
+fi
+
 # -----------------------------------------------------------------------------------------------------------
 # VARIAVEIS GERAIS
 # -----------------------------------------------------------------------------------------------------------
@@ -581,8 +586,12 @@ sucesso "VirtualBox ${VBOX_VERSION} instalado."
 titulo "14.3. INSTALANDO EXTENSION PACK"
 
 # A licenca da Oracle sera apresentada; confirme quando solicitado.
-sudo /usr/bin/VBoxManage extpack install --replace "$VBOX_EXT"
-sucesso "Extension Pack instalado."
+if [[ $INTERATIVO -eq 1 ]]; then
+    sudo /usr/bin/VBoxManage extpack install --replace "$VBOX_EXT"
+else
+    aviso "Pulando instalacao do Extension Pack VirtualBox (modo nao interativo). O pack pode ser instalado depois manualmente."
+fi
+sucesso "Extension Pack instalado (ou pulado em modo nao interativo)."
 
 # -----------------------------------------------------------------------------------------------------------
 # 14.4. CONFIGURACAO DO GRUPO VBOXUSERS
