@@ -167,12 +167,17 @@ else
     cp -a /etc/apt/sources.list "/etc/apt/sources.list.backup-${STAMP}"
 fi
 
-if [[ $INTERATIVO -eq 1 ]]; then
-    sudo mv /etc/apt/sources.list.d/debian.sources \
-        "/etc/apt/sources.list.d/debian.sources.disabled-${STAMP}"
+# Gerencia o debian.sources so se existir (some installations nao o trazem)
+if [[ -f /etc/apt/sources.list.d/debian.sources ]]; then
+    if [[ $INTERATIVO -eq 1 ]]; then
+        sudo mv /etc/apt/sources.list.d/debian.sources \
+            "/etc/apt/sources.list.d/debian.sources.disabled-${STAMP}"
+    else
+        mv /etc/apt/sources.list.d/debian.sources \
+            "/etc/apt/sources.list.d/debian.sources.disabled-${STAMP}"
+    fi
 else
-    mv /etc/apt/sources.list.d/debian.sources \
-        "/etc/apt/sources.list.d/debian.sources.disabled-${STAMP}"
+    aviso "Arquivo debian.sources nao encontrado; pulando renomeacao."
 fi
 
 sudo tee /etc/apt/sources.list >/dev/null <<'REPOS'
